@@ -8,9 +8,9 @@ provider "openai" {
 provider "openai" {
   # Admin key is loaded from OPENAI_ADMIN_KEY environment variable
   # API key is loaded from OPENAI_API_KEY environment variable
-  alias           = "org"
-  api_key         = var.openai_api_key
-  organization_id = var.organization_id
+  alias        = "org"
+  api_key      = var.openai_api_key
+  organization = var.organization_id
 }
 
 # Provider with admin API key for organization management
