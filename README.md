@@ -4,28 +4,21 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/mkdev-me/terraform-provider-openai)](https://goreportcard.com/report/github.com/mkdev-me/terraform-provider-openai)
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-brightgreen.svg)](https://opensource.org/licenses/MPL-2.0)
 
-A comprehensive Terraform provider for managing OpenAI resources, enabling infrastructure-as-code management of OpenAI's API services including chat completions, assistants, fine-tuning, embeddings, and more.
+## Maintenance status
 
-## Features
+`mkdev-me/openai` is in maintenance mode. We prioritize critical fixes for existing deployments, including problems with credentials, state, and resource lifecycle. For new organization and project administration, use [OpenAI's official Terraform provider](https://registry.terraform.io/providers/openai/openai/latest/docs).
 
-### Core AI Capabilities
-- **Chat Completions**: Generate conversational responses with GPT-4, GPT-3.5-Turbo, and other models
-- **Fine-Tuning**: Create custom models by fine-tuning base models on your data
-- **Embeddings**: Generate vector representations of text for semantic search and analysis
-- **Image Generation**: Create, edit, and generate variations of images using DALL-E
-- **Audio Processing**: Convert speech to text (transcription) and text to speech
-- **Moderation**: Detect potentially harmful content in text
+Existing deployments can move administration resources individually and keep files, vector stores, file attachments, and Batch API jobs with mkdev. The [migration guide](docs/guides/migrate-to-official.md) walks through a project handoff and explains how to preserve role assignments, rate limits, and service-account credentials.
 
-### Resource Management
-- **File Management**: Upload, organize, and manage files for training and retrieval
-- **Vector Stores**: Create and manage vector databases for retrieval-augmented generation
-- **Batch Processing**: Process multiple requests efficiently with batch operations
+If you depend on a mkdev-only resource or would like to help maintain it, describe your workflow in a [GitHub issue](https://github.com/mkdev-me/terraform-provider-openai/issues).
 
-### Administrative Features
-- **Organization Management**: Manage projects, users, and service accounts
-- **API Key Management**: Handle project and admin API keys securely
-- **Rate Limit Control**: Configure and monitor rate limits for your projects
-- **Usage Tracking**: Monitor token usage and costs across resources
+## Resource management
+
+- **Files** – Upload files for retrieval and batch input.
+- **Vector stores** – Manage a store, attach files, and track file batches.
+- **Batch jobs** – Submit batches against an uploaded input file.
+
+The [resource catalog](docs/resources/) also documents the existing administration and model API resources.
 
 ## Requirements
 
@@ -35,14 +28,14 @@ A comprehensive Terraform provider for managing OpenAI resources, enabling infra
 
 ## Installation
 
-### Using Terraform Registry (Recommended)
+### Installing the mkdev provider
 
 ```hcl
 terraform {
   required_providers {
     openai = {
       source  = "mkdev-me/openai"
-      version = "~> 0.1"
+      version = "~> 2.3.0"
     }
   }
 }
@@ -150,7 +143,7 @@ Set these environment variables for testing:
 ```bash
 export OPENAI_API_KEY="your-api-key"
 export OPENAI_ADMIN_KEY="your-admin-key"  # For admin operations
-export OPENAI_ORGANIZATION_ID="your-org-id"  # Optional
+export OPENAI_ORGANIZATION="your-org-id"  # Optional
 ```
 
 #### Documentation
@@ -239,65 +232,22 @@ terraform {
   required_providers {
     openai = {
       source  = "mkdev-me/openai"
-      version = "~> 0.1"
+      version = "~> 2.3.0"
     }
   }
 }
 
 provider "openai" {
-  # API key and organization ID are read from environment variables:
-  # OPENAI_API_KEY and OPENAI_ORGANIZATION_ID
+  # Reads the project API key from OPENAI_API_KEY.
 }
 
-# Create a chat completion
-resource "openai_chat_completion" "example" {
-  model = "gpt-4"
-  
-  messages {
-    role    = "system"
-    content = "You are a helpful assistant."
-  }
-  
-  messages {
-    role    = "user"
-    content = "Hello, how are you?"
-  }
-}
-
-# Output the assistant's response
-output "response" {
-  value = openai_chat_completion.example.choices[0].message.content
+resource "openai_file" "batch_input" {
+  file    = "${path.module}/requests.jsonl"
+  purpose = "batch"
 }
 ```
 
-## Resources and Data Sources
-
-The provider includes numerous resources and data sources for all OpenAI API features. 
-See the [resources](RESOURCES.md) documentation for a complete list of resources and the [data sources](DATA_SOURCES.md) documentation for a complete list of data sources.
-
-### Key Data Sources
-
-- `openai_model_response`: Retrieve a specific model response by ID
-- `openai_model_response_input_items`: Get the input items for a model response
-- `openai_model_responses`: List multiple model responses (requires browser session authentication)
-- `openai_file`: Retrieve metadata for a specific file
-- `openai_files`: List all files in your organization
-- `openai_fine_tuning_job`: Get details about a fine-tuning job
-- `openai_rate_limit`: Retrieve rate limit information for a specific model
-- `openai_rate_limits`: List all rate limits for a project
-- `openai_organization_user`: Retrieve information about a specific user in your organization
-- `openai_organization_users`: List all users in your organization with filtering options
-- See [docs/data-sources](docs/data-sources) for complete documentation
-
-### Key Resources
-
-- `openai_chat_completion`: Generate chat completions
-- `openai_file`: Upload files to OpenAI
-- `openai_fine_tuning_job`: Create and manage fine-tuning jobs
-- `openai_image_generation`: Generate images with DALL-E
-- `openai_rate_limit`: Set rate limits for specific models in a project
-- See [docs/resources](docs/resources) for complete documentation
-
+Supply a Batch API input file at `requests.jsonl` before applying. See the [resource catalog](docs/resources/) and [data source catalog](docs/data-sources/) for the full mkdev schemas.
 
 ## Authentication and API Key Requirements
 
@@ -399,7 +349,7 @@ For initial setup, it's recommended to:
    ```
    OPENAI_API_KEY=sk-proj-xxxx
    OPENAI_ADMIN_KEY=sk-xxxx
-   OPENAI_ORGANIZATION_ID=org-xxxx
+   OPENAI_ORGANIZATION=org-xxxx
    ```
 
 2. Source the file before running Terraform:
@@ -414,14 +364,14 @@ For initial setup, it's recommended to:
    provider "openai" {
      api_key         = var.openai_api_key
      admin_key       = var.openai_admin_key  # For admin operations
-     organization_id = var.openai_org_id     # Optional
+     organization = var.openai_org_id     # Optional
    }
    ```
 
 ## API Key Troubleshooting
 
 If you encounter API key issues:
-- Verify keys are correctly set with `echo $OPENAI_API_KEY`
+- Check that the Terraform runner receives the required environment variables
 - Explicitly set keys in provider configuration instead of using environment variables
 - For resource-specific keys, use the `api_key` parameter on supported resources
 - See [Troubleshooting Guide](docs/TROUBLESHOOTING.md#api-key-configuration-and-troubleshooting) for more details
@@ -447,7 +397,7 @@ If you encounter API key issues:
 
 ## Contributing
 
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details on how to get started.
+For critical fixes, include the affected provider version, a minimal configuration, and the expected behavior. See [Development](#development) for local setup.
 
 ## License
 
@@ -455,7 +405,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Support
 
-For issues, feature requests, or questions:
+For bug reports, maintenance questions, and existing usage examples:
 - [GitHub Issues](https://github.com/mkdev-me/terraform-provider-openai/issues)
 - [Documentation](docs/)
 - [Examples](examples/)
